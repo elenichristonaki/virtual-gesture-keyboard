@@ -107,6 +107,9 @@ python main.py
 \- Press C to clear the text.
 
 
+## Demo
+
+[Watch the Virtual Gesture Keyboard Demo](demo/DemoVideo.mp4)
 
 \## Author
 
