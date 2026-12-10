@@ -109,7 +109,9 @@ python main.py
 
 ## Demo
 
-[Watch the Virtual Gesture Keyboard Demo](demo/DemoVideo.mp4)
+[▶ Watch the Virtual Gesture Keyboard Demo](https://github.com/elenichristonaki/virtual-gesture-keyboard/raw/refs/heads/main/demo/DemoVideo.mp4)
+
+
 
 \## Author
 
