@@ -99,13 +99,10 @@ py main.py
 
 ```text
 virtual-gesture-keyboard/
-│
 ├── demo/
 │   └── DemoVideo.mp4
-│
 ├── models/
-│   └── hand_landmarker.task
-│
+│   └── hand_landmarker.task (download separately)
 ├── main.py
 ├── requirements.txt
 ├── README.md
@@ -115,7 +112,7 @@ virtual-gesture-keyboard/
 
 ## Future Improvements
 
-- Support for multiple hand gestures.
+- Support for additional hand gestures.
 - Improved gesture recognition accuracy.
 - Customizable keyboard layouts.
 - Support for additional operating systems.
