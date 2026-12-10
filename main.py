@@ -5,24 +5,17 @@ import time
 import os
 import math
 
-# ---------------------------------------
-# SETTINGS
-# ---------------------------------------
-
 MODEL_PATH = os.path.join("models", "hand_landmarker.task")
 
 CAMERA_WIDTH = 1280
 CAMERA_HEIGHT = 720
+KEYBOARD_OFFSET = 150
 
 typed_text = ""
 last_click_time = 0
 pinch_was_active = False
 
-# Move keyboard upwards
-KEYBOARD_OFFSET = 150
-
-# Hand connections
-HAND_CONNECTIONS = [
+hand_connections = [
     (0, 1), (1, 2), (2, 3), (3, 4),
     (0, 5), (5, 6), (6, 7), (7, 8),
     (5, 9), (9, 10), (10, 11), (11, 12),
@@ -31,7 +24,6 @@ HAND_CONNECTIONS = [
     (0, 17)
 ]
 
-# QWERTY keyboard
 keyboard_rows = [
     [
         ("Q", "q", 1), ("W", "w", 1), ("E", "e", 1),
@@ -56,22 +48,16 @@ keyboard_rows = [
 ]
 
 
-# ---------------------------------------
-# DRAW HAND
-# ---------------------------------------
-
-def draw_hand(frame, hand_landmarks):
-
+def draw_hand(frame, landmarks):
     height, width, _ = frame.shape
     points = []
 
-    for landmark in hand_landmarks:
+    for landmark in landmarks:
         x = int(landmark.x * width)
         y = int(landmark.y * height)
         points.append((x, y))
 
-    # Green connections
-    for start, end in HAND_CONNECTIONS:
+    for start, end in hand_connections:
         cv2.line(
             frame,
             points[start],
@@ -80,25 +66,13 @@ def draw_hand(frame, hand_landmarks):
             3
         )
 
-    # Purple landmarks
     for point in points:
-        cv2.circle(
-            frame,
-            point,
-            6,
-            (255, 0, 255),
-            -1
-        )
+        cv2.circle(frame, point, 6, (255, 0, 255), -1)
 
     return points
 
 
-# ---------------------------------------
-# DRAW KEYBOARD
-# ---------------------------------------
-
 def draw_keyboard(frame, index_position=None):
-
     height, width, _ = frame.shape
 
     key_height = max(28, min(48, int(height * 0.065)))
@@ -112,7 +86,6 @@ def draw_keyboard(frame, index_position=None):
 
     start_y = height - total_height - bottom_margin - KEYBOARD_OFFSET
 
-    # Transparent keyboard background
     overlay = frame.copy()
 
     cv2.rectangle(
@@ -133,13 +106,11 @@ def draw_keyboard(frame, index_position=None):
     )
 
     available_width = int(width * 0.88)
-
     normal_key_width = (
         available_width - (max_weight - 1) * gap
     ) / max_weight
 
     for row_index, row in enumerate(keyboard_rows):
-
         row_weight = sum(key[2] for key in row)
 
         row_width = (
@@ -151,28 +122,21 @@ def draw_keyboard(frame, index_position=None):
         y = start_y + row_index * (key_height + gap)
 
         for label, value, weight in row:
-
             key_width = int(normal_key_width * weight)
 
-            x1 = x
-            y1 = y
-            x2 = x + key_width
-            y2 = y + key_height
+            x1, y1 = x, y
+            x2, y2 = x + key_width, y + key_height
 
             is_hovered = False
 
             if index_position is not None:
-
                 ix, iy = index_position
 
                 if x1 <= ix <= x2 and y1 <= iy <= y2:
                     is_hovered = True
                     hovered_key = value
 
-            if is_hovered:
-                color = (0, 200, 255)
-            else:
-                color = (65, 65, 65)
+            color = (0, 200, 255) if is_hovered else (65, 65, 65)
 
             cv2.rectangle(
                 frame,
@@ -217,12 +181,7 @@ def draw_keyboard(frame, index_position=None):
     return hovered_key
 
 
-# ---------------------------------------
-# HANDLE KEY PRESS
-# ---------------------------------------
-
 def press_key(key):
-
     global typed_text
 
     if key is None:
@@ -230,29 +189,19 @@ def press_key(key):
 
     if key == "BACKSPACE":
         typed_text = typed_text[:-1]
-
     elif key == "SPACE":
         typed_text += " "
-
     elif key == "ENTER":
         typed_text += "\n"
-
     else:
         typed_text += key
 
 
-# ---------------------------------------
-# MAIN PROGRAM
-# ---------------------------------------
-
 def main():
-
-    global typed_text
-    global last_click_time
-    global pinch_was_active
+    global typed_text, last_click_time, pinch_was_active
 
     if not os.path.exists(MODEL_PATH):
-        print("ERROR: Hand model not found:", MODEL_PATH)
+        print("Hand model not found:", MODEL_PATH)
         return
 
     BaseOptions = mp.tasks.BaseOptions
@@ -261,9 +210,7 @@ def main():
     RunningMode = mp.tasks.vision.RunningMode
 
     options = HandLandmarkerOptions(
-        base_options=BaseOptions(
-            model_asset_path=MODEL_PATH
-        ),
+        base_options=BaseOptions(model_asset_path=MODEL_PATH),
         running_mode=RunningMode.VIDEO,
         num_hands=1,
         min_hand_detection_confidence=0.5,
@@ -272,26 +219,21 @@ def main():
     )
 
     cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-
     cap.set(cv2.CAP_PROP_FRAME_WIDTH, CAMERA_WIDTH)
     cap.set(cv2.CAP_PROP_FRAME_HEIGHT, CAMERA_HEIGHT)
 
     if not cap.isOpened():
-        print("ERROR: Could not open webcam.")
+        print("Could not open webcam.")
         return
 
     print("Virtual Gesture Keyboard started!")
-    print("Press Q to quit.")
-    print("Press C to clear text.")
+    print("Press Q to quit or C to clear the text.")
 
     start_time = time.monotonic()
 
     try:
-
         with HandLandmarker.create_from_options(options) as detector:
-
             while True:
-
                 success, frame = cap.read()
 
                 if not success:
@@ -299,7 +241,6 @@ def main():
                     break
 
                 frame = cv2.flip(frame, 1)
-
                 height, width, _ = frame.shape
 
                 index_position = None
@@ -307,11 +248,7 @@ def main():
                 hand_detected = False
                 pinch_active = False
 
-                # Convert frame to RGB
-                rgb_frame = cv2.cvtColor(
-                    frame,
-                    cv2.COLOR_BGR2RGB
-                )
+                rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
 
                 mp_image = mp.Image(
                     image_format=mp.ImageFormat.SRGB,
@@ -327,11 +264,8 @@ def main():
                     timestamp_ms
                 )
 
-                # Hand detection
                 if result.hand_landmarks:
-
                     hand_detected = True
-
                     landmarks = result.hand_landmarks[0]
 
                     points = draw_hand(frame, landmarks)
@@ -365,7 +299,6 @@ def main():
                     )
 
                 else:
-
                     cv2.putText(
                         frame,
                         "SHOW YOUR HAND",
@@ -376,13 +309,8 @@ def main():
                         3
                     )
 
-                # Draw keyboard
-                hovered_key = draw_keyboard(
-                    frame,
-                    index_position
-                )
+                hovered_key = draw_keyboard(frame, index_position)
 
-                # Select key using pinch
                 current_time = time.monotonic()
 
                 if (
@@ -392,13 +320,11 @@ def main():
                     and hovered_key is not None
                     and current_time - last_click_time > 0.35
                 ):
-
                     press_key(hovered_key)
                     last_click_time = current_time
 
                 pinch_was_active = pinch_active
 
-                # Text panel
                 cv2.rectangle(
                     frame,
                     (20, 65),
@@ -429,7 +355,6 @@ def main():
                     2
                 )
 
-                # Instructions
                 cv2.putText(
                     frame,
                     "Pinch thumb + index to select | Q: quit | C: clear",
@@ -440,21 +365,16 @@ def main():
                     1
                 )
 
-                cv2.imshow(
-                    "Virtual Gesture Keyboard",
-                    frame
-                )
+                cv2.imshow("Virtual Gesture Keyboard", frame)
 
                 key = cv2.waitKey(1) & 0xFF
 
                 if key == ord("q"):
                     break
-
                 elif key == ord("c"):
                     typed_text = ""
 
     finally:
-
         cap.release()
         cv2.destroyAllWindows()
 
